@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CourierService/CourierService.csproj" />
+    <Project Path="src/CourierSystem.Contracts/CourierSystem.Contracts.csproj" />
+    <Project Path="src/RecipientService/RecipientService.csproj" />
+    <Project Path="src/SenderService/SenderService.csproj" />
+  </Folder>
+</Solution>

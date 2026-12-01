@@ -1,0 +1,11 @@
+@SenderService_HostAddress = http://localhost:5288
+
+GET {{SenderService_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{SenderService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

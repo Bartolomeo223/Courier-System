@@ -1,0 +1,11 @@
+@CourierService_HostAddress = http://localhost:5227
+
+GET {{CourierService_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{CourierService_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
