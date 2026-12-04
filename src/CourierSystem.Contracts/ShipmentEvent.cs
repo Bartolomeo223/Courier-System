@@ -1,11 +1,11 @@
-namespace CourierSytem.Contracts;
+namespace CourierSystem.Contracts;
 
 public record ShipmentEvent
 {
     public Guid EventId {get; init;} = Guid.NewGuid();
     public required string EventType {get; init;}
     public required string TrackingNumber {get; init;}
-    public DateTime OccuredAt {get; init;} = DateTime.UtcNow;
+    public DateTime OccurredAt {get; init;} = DateTime.UtcNow;
 
     //
     public string? SenderName {get; init;}
