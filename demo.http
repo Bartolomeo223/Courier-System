@@ -1,0 +1,46 @@
+### 1. Nadawca: Rejestracja nowej przesyłki
+# @name createShipment
+POST http://localhost:5001/api/shipments
+Content-Type: application/json
+
+{
+  "senderName": "Sklep Elektronik",
+  "recipientName": "Jan Kowalski",
+  "recipientAddress": "ul. Kwiatowa 12, 00-001 Warszawa"
+}
+
+### Zapisanie numeru z odpowiedzi do zmiennej
+@trackingNumber = {{createShipment.response.body.trackingNumber}}
+
+### 2. Kurier: Lista przesyłek do odebrania
+GET http://localhost:5002/api/courier/shipments/to-pickup
+
+### 3. Kurier: Potwierdzenie odbioru od nadawcy
+POST http://localhost:5002/api/courier/shipments/{{trackingNumber}}/pickup
+
+### 4. Kurier: Nieudana próba doręczenia (1/3)
+POST http://localhost:5002/api/courier/shipments/{{trackingNumber}}/fail-delivery
+Content-Type: application/json
+
+{
+  "reason": "Odbiorca nieobecny"
+}
+
+### 5. Kurier: Nieudana próba doręczenia (2/3)
+POST http://localhost:5002/api/courier/shipments/{{trackingNumber}}/fail-delivery
+Content-Type: application/json
+
+{
+  "reason": "Zamknięta brama"
+}
+
+### 6. Kurier: Nieudana próba doręczenia (3/3 -> automatyczny zwrot do nadawcy)
+POST http://localhost:5002/api/courier/shipments/{{trackingNumber}}/fail-delivery
+Content-Type: application/json
+
+{
+  "reason": "Brak kontaktu telefonicznego"
+}
+
+### 7. Odbiorca: Sprawdzenie statusu i pełnej historii przesyłki
+GET http://localhost:5003/api/tracking/{{trackingNumber}}
