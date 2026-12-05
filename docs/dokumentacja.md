@@ -137,29 +137,3 @@ C4Component
   Rel(consumer, dbContext, "Sprawdza ProcessedEvents i zapisuje nowe przesyłki")
   Rel(dbContext, courierDb, "SQL / Npgsql")
 ```
-
----
-
-## 3. Zalety i wady zastosowanej architektury
-
-### Zalety
-
-1. **Odporność na czasową niedostępność innych modułów (Temporal Decoupling)**
-   * *Przykład z projektu:* Gdy usługa `RecipientService` jest zatrzymana (np. na czas wdrożenia nowej wersji), `SenderService` nadal bez zakłóceń przyjmuje nowe przesyłki (`POST /api/shipments`), a `CourierService` rejestruje kolejne próby doręczenia. Zdarzenia są bezpiecznie buforowane w temacie `shipment-events` w Kafce. Po ponownym uruchomieniu `RecipientKafkaConsumerService` automatycznie odczytuje zaległe komunikaty od ostatniego zatwierdzonego offsetu i uzupełnia bazę `recipient_db`.
-
-2. **Łatwa rozbudowa systemu o nowe funkcjonalności bez ingerencji w istniejące usługi**
-   * *Przykład z projektu:* Jeśli w przyszłości zajdzie potrzeba dodania modułu powiadomień e-mail/SMS dla odbiorcy przy nieudanej próbie doręczenia, wystarczy utworzyć nowy mikroserwis nasłuchujący tematu `shipment-events` z własnym `GroupId` (np. `notification-service-group`). Nie wymaga to żadnych zmian w kodzie `CourierShipmentsController` ani `SenderService`.
-
-3. **Gwarancja kolejności zdarzeń dla pojedynczej przesyłki przy zachowaniu skalowalności**
-   * *Przykład z projektu:* W klasie `KafkaProducerService` jako klucz wiadomości ustawiono numer przesyłki (`Key = shipmentEvent.TrackingNumber`). Dzięki temu wszystkie zdarzenia dla danej paczki (np. `ShipmentPickedUp`, następnie `DeliveryAttemptFailed`, a na końcu `ShipmentDelivered`) trafiają na tę samą partycję Kafki, więc `RecipientKafkaConsumerService` nigdy nie przetworzy ich w odwrotnej kolejności.
-
-### Wady
-
-1. **Konieczność ręcznej implementacji idempotentności i dodatkowy narzut na bazę danych**
-   * *Przykład z projektu:* Ponieważ Kafka zapewnia gwarancję dostarczenia *at-least-once*, ponowne dostarczenie tego samego zdarzenia mogłoby zdublować wpis w historii odbiorcy. Wymusiło to utworzenie osobnej tabeli `ProcessedEvents` w `CourierDbContext` oraz sprawdzanie obecności `EventId` w bazie przy każdym komunikacie w `CourierKafkaConsumerService` i `RecipientKafkaConsumerService`.
-
-2. **Spójność ostateczna (Eventual Consistency) widoczna dla użytkownika**
-   * *Przykład z projektu:* Bezpośrednio po zarejestrowaniu przesyłki w `SenderService` (`POST /api/shipments`) przesyłka nie jest w tej samej milisekundzie widoczna w `CourierService` (`GET /api/courier/shipments/to-pickup`) ani w `RecipientService` (`GET /api/tracking/{trackingNumber}`). Musi najpierw przejść przez broker Kafka i zostać przetworzona przez konsumentów w tle, co wprowadza krótkie opóźnienie w propagacji stanu.
-
-3. **Złożoność utrzymania wspólnego kontraktu i debugowania przepływu**
-   * *Przykład z projektu:* Model zdarzenia `ShipmentEvent` w bibliotece `CourierSystem.Contracts` jest współdzielony przez wszystkie trzy usługi — zmiana nazwy lub typu pola (np. `AttemptNumber`) wymaga jednoczesnej aktualizacji i wdrożenia wszystkich trzech mikroserwisów. Ponadto prześledzenie błędu wymaga korelacji logów z trzech osobnych aplikacji oraz inspekcji wiadomości w Kafka UI.
